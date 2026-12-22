@@ -1,0 +1,89 @@
+name: TShark Lab Validation
+
+on:
+  push:
+    branches:
+      - main
+      - "docs/**"
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate-synthetic-pcap:
+    name: Validate reproducible PCAP and TShark outputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install TShark
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          sudo apt-get update
+          sudo apt-get install --yes tshark
+
+      - name: Verify retained evidence manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check evidence/sha256.txt
+
+      - name: Regenerate deterministic PCAP and compare hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          temporary_pcap="$(mktemp --suffix=.pcap)"
+          trap 'rm -f "$temporary_pcap"' EXIT
+
+          python3 lab/generate_synthetic_pcap.py --output "$temporary_pcap"
+
+          expected_hash="$(awk '$2 == "evidence/capture.pcap" { print $1 }' evidence/sha256.txt)"
+          actual_hash="$(sha256sum "$temporary_pcap" | awk '{ print $1 }')"
+
+          if [[ -z "$expected_hash" || "$actual_hash" != "$expected_hash" ]]; then
+            echo "ERROR: regenerated PCAP hash does not match the retained manifest."
+            echo "Expected: $expected_hash"
+            echo "Actual:   $actual_hash"
+            exit 1
+          fi
+
+          echo "Deterministic PCAP hash matches the retained evidence manifest."
+
+      - name: Validate packet count and HTTP request extraction
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          packet_count="$(tshark -r evidence/capture.pcap -n -T fields -e frame.number | wc -l | tr -d ' ')"
+          request_count="$(tshark -r evidence/capture.pcap -n -Y 'http.request' -T fields -e frame.number | wc -l | tr -d ' ')"
+          response_count="$(tshark -r evidence/capture.pcap -n -Y 'http.response' -T fields -e frame.number | wc -l | tr -d ' ')"
+
+          [[ "$packet_count" == "10" ]] || { echo "Expected 10 packets; got $packet_count"; exit 1; }
+          [[ "$request_count" == "2" ]] || { echo "Expected 2 HTTP requests; got $request_count"; exit 1; }
+          [[ "$response_count" == "2" ]] || { echo "Expected 2 HTTP responses; got $response_count"; exit 1; }
+
+          tshark -r evidence/capture.pcap -n \
+            -Y 'http.request' \
+            -T fields \
+            -E header=y \
+            -E separator=/t \
+            -e frame.number \
+            -e frame.time_relative \
+            -e ip.src \
+            -e ip.dst \
+            -e http.request.method \
+            -e http.host \
+            -e http.request.uri > /tmp/http-requests.txt
+
+          diff --unified evidence/http-requests.txt /tmp/http-requests.txt
+
+          echo "Packet count, HTTP request/response counts and retained request extraction validated."
