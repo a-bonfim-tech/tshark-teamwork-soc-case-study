@@ -105,6 +105,12 @@ The lab exercises mechanics directly relevant to Tier 1 network-focused triage:
 - distinguishing observation from inference.
 
 
+## SOC Tier 1 triage interpretation
+
+[**SOC_TRIAGE.md — Tier 1 investigation note**](SOC_TRIAGE.md) applies a structured alert-triage workflow to the independent synthetic PCAP. It records direct observations, a capture-relative timeline, bounded conclusions, lab disposition, evidence references and the additional checks a Tier 1 analyst would require before reaching a conclusion in a real environment.
+
+This is an interpretation of the existing synthetic evidence, not a new packet capture or a real incident. The known synthetic provenance must not be used to classify similar traffic in another environment as benign.
+
 ## Reproduce
 
 Requirements:
