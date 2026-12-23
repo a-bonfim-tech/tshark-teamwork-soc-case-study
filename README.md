@@ -1,5 +1,7 @@
 # TShark SOC Network Analysis Case Study
 
+[![TShark Lab Validation](https://github.com/a-bonfim-tech/tshark-teamwork-soc-case-study/actions/workflows/tshark-lab-validation.yml/badge.svg?branch=main)](https://github.com/a-bonfim-tech/tshark-teamwork-soc-case-study/actions/workflows/tshark-lab-validation.yml)
+
 A reproducible network-analysis portfolio project demonstrating hands-on **TShark CLI**, packet inspection, TCP conversation analysis, HTTP filtering, request/response correlation, timeline reconstruction and evidence handling.
 
 The repository contains two explicitly separate evidence classes:
@@ -199,6 +201,12 @@ The synthetic lab uses controlled traffic and test values to demonstrate reprodu
 ├── EXECUTIVE_SUMMARY.md
 ├── REPRODUCE.md
 ├── SECURITY.md
+├── SOC_TRIAGE.md
+├── LICENSE
+├── .gitattributes
+├── .github/
+│   └── workflows/
+│       └── tshark-lab-validation.yml
 ├── lab/
 │   └── generate_synthetic_pcap.py
 └── evidence/
