@@ -97,7 +97,29 @@ jobs:
           tshark -r evidence/capture.pcap -n \
             -Y 'http' -T fields -E header=y -E separator=/t \
             -e frame.number -e frame.time_relative -e ip.src -e ip.dst \
-            -e http.request.method -e http.request.uri -e http.response.code > "$timeline"
+            -e http.request.method -e http.request.uri -e http.response.code -e http.request_in > "$timeline"
+          # Older TShark versions omit the request URI on response rows.
+          # Recover it only via the explicit response-to-request frame reference.
+          python3 - "$timeline" <<'PY'
+          import csv
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          with path.open(newline="") as stream:
+              header, *rows = csv.reader(stream, delimiter="\t")
+          requests = {row[0]: row[5] for row in rows if row[4]}
+          for row in rows:
+              if row[6]:
+                  uri = requests[row[7]]
+                  if row[5] and row[5] != uri:
+                      raise ValueError("Response URI disagrees with linked request")
+                  row[5] = uri
+          with path.open("w", newline="") as stream:
+              writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+              writer.writerow(header[:7])
+              writer.writerows(row[:7] for row in rows)
+          PY
           diff --unified evidence/timeline.txt "$timeline"
           codes="$(tshark -r evidence/capture.pcap -n -Y 'http.response' -T fields -e http.response.code)"
           [[ "$codes" == $'200\n204' ]]
