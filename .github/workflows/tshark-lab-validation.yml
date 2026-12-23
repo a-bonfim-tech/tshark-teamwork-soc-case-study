@@ -87,3 +87,27 @@ jobs:
           diff --unified evidence/http-requests.txt /tmp/http-requests.txt
 
           echo "Packet count, HTTP request/response counts and retained request extraction validated."
+
+      - name: Validate HTTP timeline and response codes
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeline="$(mktemp)"
+          trap 'rm -f "$timeline"' EXIT
+          tshark -r evidence/capture.pcap -n \
+            -Y 'http' -T fields -E header=y -E separator=/t \
+            -e frame.number -e frame.time_relative -e ip.src -e ip.dst \
+            -e http.request.method -e http.request.uri -e http.response.code > "$timeline"
+          diff --unified evidence/timeline.txt "$timeline"
+          codes="$(tshark -r evidence/capture.pcap -n -Y 'http.response' -T fields -e http.response.code)"
+          [[ "$codes" == $'200\n204' ]]
+
+      - name: Validate synthetic POST form fields
+        shell: bash
+        run: |
+          set -euo pipefail
+          form="$(tshark -r evidence/capture.pcap -n \
+            -Y 'http.request.method == "POST"' -T fields \
+            -E separator=/t -E aggregator=, \
+            -e urlencoded-form.key -e urlencoded-form.value)"
+          [[ "$form" == $'username,password\ttraining-user,training-only-not-a-secret' ]]
