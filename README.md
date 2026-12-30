@@ -167,6 +167,12 @@ tshark -r evidence/capture.pcap -n \
 
 Full reproduction instructions: [REPRODUCE.md](REPRODUCE.md).
 
+## Physical MacBook ↔ Kali lab extension (operator-observed)
+
+[Physical SSH capture protocol and findings](PHYSICAL_LAB_CAPTURE_PLAN.md) document a bounded, authorized physical Kali capture of a MacBook-to-Kali SSH connection, together with the privacy gate, offline analysis and explicit evidence limits.
+
+**Status: locally executed, operator-supplied results; raw PCAP kept private.** The observed capture contains 24 TCP frames spanning 0.106967 seconds, including the initial SYN of the flow linked locally to subsequent SSH authentication records. It does **not** show the authenticated exchange, shell commands or connection teardown. On physical Kali, the offline Python summarizer reproduced the 24-frame SYN/ACK/FIN/RST counts and all six unit tests passed. GitHub-hosted CI is a separate, pending verification. The existing deterministic synthetic PCAP and its checksums remain the repository's independently retained reproducible network evidence.
+
 ## Evidence boundary
 
 ### Independent reproducible evidence

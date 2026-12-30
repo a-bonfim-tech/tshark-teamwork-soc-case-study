@@ -31,6 +31,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes tshark
 
+      - name: Test SSH transport metadata redaction (no live capture required)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+
       - name: Verify retained evidence manifest
         shell: bash
         run: |
