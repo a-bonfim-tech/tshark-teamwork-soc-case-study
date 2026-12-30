@@ -111,3 +111,11 @@ The operator's TShark field output listed **24 TCP frames**. The first two had S
 The operator's actual TShark `tcp.flags.*` field output used the textual values `True`/`False`, while the initial parser expected `1`/`0`. The branch's parser and unit tests were revised to handle both encodings. **The code has not been executed against the private operator PCAP by the assistant.** CI and local use must be validated before acceptance.
 
 **Status:** bounded packet capture OBSERVED; TCP handshake metadata OBSERVED; authenticated-session packet correlation **NOT VERIFIED**; TCP teardown **NOT OBSERVED**; raw PCAP **NOT PUBLISHED**; integrity hash **LOCALLY COMPUTED, NOT INDEPENDENTLY VERIFIED**. Future tests may read local `capinfos` first/last timestamps and perform a pseudonymized time-window comparison with SSH service logs without recapturing or changing host services.
+
+### Absolute-time cross-check for the first capture (operator supplied)
+
+A read-only `capinfos -a -e` query reported **earliest captured packet 2026-12-30 22:06:06.692564** and **latest captured packet 2026-12-30 22:06:06.799531** on the Kali host's configured local clock. The PCAP remained present in private local storage; its snaplen was reported as **96 bytes**.
+
+Separately, the operator's Mac-side SSH transcript showed an authenticated interactive shell, a login-hook failure message containing **22:06:22**, and successful `date -u` / `uname -s` commands followed by `exit`. These entries establish that the captured network activity happened **before** the shown shell-session activity, with approximately 15 seconds between the last PCAP packet and the login-hook timestamp. They do **not** by themselves establish that the captured TCP flow is the specific authenticated SSH session: port/PID alignment and authentication time from the corresponding Kali-side logs have not been independently checked.
+
+**Interpretation:** observed packets cover an early connection segment; the PCAP does not include the login-hook time, command execution or a visible TCP teardown. This limit is now confirmed by absolute capture timing, not just missing FIN/RST flags. Keep the 24-packet file and its original hash private; no recapture or service changes performed for this update.
