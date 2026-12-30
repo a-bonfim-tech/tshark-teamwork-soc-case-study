@@ -1,6 +1,6 @@
-# Physical MacBook ↔ Kali SSH Capture — Proposed Lab Plan
+# Physical MacBook ↔ Kali SSH Capture — Protocol and Operator Findings
 
-**Status: PLANNED / NOT EXECUTED IN THIS REPOSITORY.** This is an operator procedure for a future controlled, consented packet capture. No physical-host PCAP, capture hash, TShark result or Suricata alert is claimed here.
+**Status: controlled capture and local offline analysis observed via operator-supplied terminal output; raw PCAP is not published.** The protocol remains reusable for future authorized tests. There is no independently downloadable physical-host PCAP, no GitHub CI success for the current PR head, and no Suricata alert or real incident claim.
 
 This plan is separate from the existing deterministic [synthetic evidence](evidence/README.md) and the historical guided TryHackMe notes. Do not mix evidence classes.
 
@@ -110,7 +110,7 @@ The operator's TShark field output listed **24 TCP frames**. The first two had S
 
 The operator's actual TShark `tcp.flags.*` field output used the textual values `True`/`False`, while the initial parser expected `1`/`0`. The branch's parser and unit tests were revised to handle both encodings. **The code has not been executed against the private operator PCAP by the assistant.** CI and local use must be validated before acceptance.
 
-**Status:** bounded packet capture OBSERVED; TCP handshake metadata OBSERVED; authenticated-session packet correlation **NOT VERIFIED**; TCP teardown **NOT OBSERVED**; raw PCAP **NOT PUBLISHED**; integrity hash **LOCALLY COMPUTED, NOT INDEPENDENTLY VERIFIED**. Future tests may read local `capinfos` first/last timestamps and perform a pseudonymized time-window comparison with SSH service logs without recapturing or changing host services.
+**Status at this initial checkpoint:** bounded capture OBSERVED; TCP handshake metadata OBSERVED; full SSH authentication **NOT RECORDED IN PCAP**; TCP teardown **NOT OBSERVED**; raw PCAP **NOT PUBLISHED**; integrity hash **LOCALLY COMPUTED, NOT INDEPENDENTLY VERIFIED**. Subsequent checkpoints below confirm the exact TCP SYN tuple and successful local parser run. This checkpoint is preserved as the original observation, not the current overall conclusion.
 
 ### Absolute-time cross-check for the first capture (operator supplied)
 
@@ -145,3 +145,9 @@ The physical Kali operator ran a **read-only TShark display-filter check against
 The exact endpoint identities and ephemeral client port were compared locally to the `auth.log` / journald connection record of **22:06:06.713047 CET**; those identifiers are not reproduced here. This confirms that the packet trace contains the initial TCP SYN for the SSH connection that the host subsequently logged as successfully password-authenticated and closed. The capture still spans only **22:06:06.692564–22:06:06.799531 CET**, and **does not directly show the SSH authentication exchange, shell commands, or TCP teardown**.
 
 The operator's boolean check and the supplied tool outputs are the provenance for this statement; the original PCAP, capture hash and raw log records remain local and have not been independently downloaded or rerun by the reviewer. This is authorized lab network/endpoint correlation, **not an incident or evidence of compromise**.
+
+### Local parser validation checkpoint — 30 December 2026
+
+The operator fast-forwarded the PR branch to commit `cd1cd921` on the physical Kali host and ran `python3 -m unittest discover -s tests -v`: **six tests passed**. The first run had failed because a Boolean-flag test fixture incorrectly double-escaped tab and newline literals; that regression was fixed on the branch and the second local run passed. Running `sudo python3 lab/summarize_ssh_capture.py PRIVATE_PCAP` against the retained file produced **24 TCP frames, SYN=2, ACK=23, FIN=0, RST=0, and a 0.106967000-second relative span**, matching the earlier TShark and capinfos observations. The first relative timestamp was serialized as `0E-9`, a numerically correct representation of zero. The raw PCAP and hash remain private.
+
+This outcome validates the parser **on the operator's physical Kali machine**. It is not a claim that the assistant downloaded the PCAP, that GitHub Actions passed, or that the PCAP contains the full authenticated session.
