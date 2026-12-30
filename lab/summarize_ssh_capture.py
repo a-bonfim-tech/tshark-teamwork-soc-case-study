@@ -31,11 +31,11 @@ def parse_tshark_rows(text):
         if not t.is_finite() or t < 0:
             raise ValueError(f"Invalid frame timestamp on row {line_number}")
         flags = values[1:]
-        if any(value not in ("0", "1") for value in flags):
+        if any(value not in ("0", "1", "True", "False") for value in flags):
             raise ValueError(f"Invalid TCP flag on row {line_number}")
         times.append(t)
         for flag_name, value in zip(FIELDS[1:], flags):
-            if value == "1":
+            if value in ("1", "True"):
                 counts[flag_name.rsplit(".", 1)[1]] += 1
         if len(times) > 150:
             raise ValueError("More than 150 TCP packets; capture outside bounded scope")
