@@ -119,3 +119,21 @@ A read-only `capinfos -a -e` query reported **earliest captured packet 2026-12-3
 Separately, the operator's Mac-side SSH transcript showed an authenticated interactive shell, a login-hook failure message containing **22:06:22**, and successful `date -u` / `uname -s` commands followed by `exit`. These entries establish that the captured network activity happened **before** the shown shell-session activity, with approximately 15 seconds between the last PCAP packet and the login-hook timestamp. They do **not** by themselves establish that the captured TCP flow is the specific authenticated SSH session: port/PID alignment and authentication time from the corresponding Kali-side logs have not been independently checked.
 
 **Interpretation:** observed packets cover an early connection segment; the PCAP does not include the login-hook time, command execution or a visible TCP teardown. This limit is now confirmed by absolute capture timing, not just missing FIN/RST flags. Keep the 24-packet file and its original hash private; no recapture or service changes performed for this update.
+
+### SSH service log correlation for 22:06 capture — 30 December 2026
+
+A later operator-supplied, read-only `auth.log` and SSH `journald` query for **22:06:00–22:07:00 CET** found a single matching SSH service connection logged at **22:06:06.713047 CET**. This event falls within the first-to-last-PCAP-packet interval **22:06:06.692564–22:06:06.799531 CET**. The SSH service and authentication records consistently refer to the same client address and source port, and to a single SSH session process (identifiers reviewed in the operator's original output but omitted from public documentation).
+
+| Local time (CET) | Source | Confirmed observation |
+| --- | --- | --- |
+| 22:06:06.692564 | private PCAP metadata | Earliest captured TCP packet |
+| 22:06:06.713047 | auth.log / sshd-session | SSH service connection received |
+| 22:06:06.799531 | private PCAP metadata | Latest captured TCP packet |
+| 22:06:22.065636 | auth.log / sshd-session | Password authentication accepted |
+| 22:06:22.084630 | auth.log / PAM | Session opened |
+| 22:06:42.622541 | auth.log / sshd-session | Client disconnected |
+| 22:06:42.649848 | auth.log / PAM | Session closed |
+
+The SSH service journal independently reports the connection and successful authentication (its displayed timestamps have second-level precision). Its messages also include a warning about the negotiated non-post-quantum ECDH key exchange and diagnostic GNOME Keyring PAM output; these observations are not evidence of compromise.
+
+**Analytical conclusion:** This establishes **strong temporal and endpoint-level consistency** between the restricted capture and the SSH connection for which authentication and closure were logged later. It is not yet a strict five-tuple match, because the packet-field output retained in the transcript did not include source/destination TCP ports; they have not been compared directly against the login's source port. A locally run, privacy-preserving boolean comparison of the PCAP connection tuple to the sshd log would close that gap. The PCAP **only records the early TCP exchange**; authentication and disconnect are confirmed by endpoint telemetry, **not by packets recorded through those times**. The SSH session recording hook still failed to write a transcript. No full traffic trace, incident or detection alert is claimed.
