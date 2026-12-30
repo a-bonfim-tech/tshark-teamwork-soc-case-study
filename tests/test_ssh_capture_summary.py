@@ -24,9 +24,9 @@ class TestSSHTransportSummary(unittest.TestCase):
             self.assertNotIn(forbidden, serialized)
 
     def test_boolean_tshark_flags_from_physical_capture(self):
-        rows = ("0.000000000\\tTrue\\tFalse\\tFalse\\tFalse\\n"
-                "0.000136000\\tTrue\\tTrue\\tFalse\\tFalse\\n"
-                "0.003585000\\tFalse\\tTrue\\tFalse\\tFalse\\n")
+        rows = ("0.000000000\tTrue\tFalse\tFalse\tFalse\n"
+                "0.000136000\tTrue\tTrue\tFalse\tFalse\n"
+                "0.003585000\tFalse\tTrue\tFalse\tFalse\n")
         data = mod.parse_tshark_rows(rows)
         self.assertEqual(data["tcp_flags_set_count"], {"syn": 2, "ack": 2, "fin": 0, "reset": 0})
         self.assertEqual(data["relative_span_seconds"], "0.003585000")
