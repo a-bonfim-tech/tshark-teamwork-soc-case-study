@@ -167,6 +167,12 @@ tshark -r evidence/capture.pcap -n \
 
 Full reproduction instructions: [REPRODUCE.md](REPRODUCE.md).
 
+## Physical MacBook ↔ Kali lab extension (planned)
+
+[Physical SSH capture plan](PHYSICAL_LAB_CAPTURE_PLAN.md) documents a separately authorized, strictly bounded future capture between the MacBook and physical Kali host. It includes a privacy gate, packet-minimization controls, offline-only analysis and evidence review requirements.
+
+**Status: PLANNED — no physical-host packet capture or detection result has been produced for this repository.** The existing deterministic synthetic PCAP and its checksums remain authoritative for the independently reproducible TShark lab.
+
 ## Evidence boundary
 
 ### Independent reproducible evidence
