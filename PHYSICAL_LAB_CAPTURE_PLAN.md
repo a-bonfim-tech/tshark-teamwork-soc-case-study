@@ -101,3 +101,13 @@ Before a pull request documenting observed results, require:
 - A fresh PR referencing the new experiment, with peer review; never overwrite the existing synthetic lab's PCAP, manifest or incident narrative.
 
 **Success criterion:** an independently documented, authorized and minimally retained live capture with verifiable local provenance. A readme or planned command is **not** proof of execution.
+
+## First operator-observed capture — 30 December 2026 (review pending)
+
+An operator-supplied physical Kali `tcpdump` run on Wi-Fi with the documented scope filter, 30-second ceiling, 150-packet ceiling and 96-byte snapshot reported **24 captured packets, 24 received by filter and 0 dropped by kernel**. A local `capinfos` excerpt reported **24 frames and a 0.106967-second first-to-last-packet span**; this is **not the same as the full wall-clock capture duration**. A SHA-256 digest was computed locally, but the digest and raw PCAP remain outside the public repo. The full command and filter were reviewed in chat; endpoint identifiers and the private capture path are not republished here.
+
+The operator's TShark field output listed **24 TCP frames**. The first two had SYN set (one SYN-only, one SYN+ACK); all subsequent 22 showed ACK set. **No FIN or RST was observed.** The observed flags yield SYN=2, ACK=23, FIN=0, RST=0; these are flags set, not unique packet classifications. They are consistent with observing the start of a TCP connection, **not sufficient to establish a complete SSH authentication session or clean TCP close**. The independent Mac terminal output shows an authenticated SSH shell and exit around the same operator workflow, but the PCAP wall-clock start/end times have **not yet been verified** against new sshd/journal/audit entries. Do not claim that these 24 packets cover the authenticated interval.
+
+The operator's actual TShark `tcp.flags.*` field output used the textual values `True`/`False`, while the initial parser expected `1`/`0`. The branch's parser and unit tests were revised to handle both encodings. **The code has not been executed against the private operator PCAP by the assistant.** CI and local use must be validated before acceptance.
+
+**Status:** bounded packet capture OBSERVED; TCP handshake metadata OBSERVED; authenticated-session packet correlation **NOT VERIFIED**; TCP teardown **NOT OBSERVED**; raw PCAP **NOT PUBLISHED**; integrity hash **LOCALLY COMPUTED, NOT INDEPENDENTLY VERIFIED**. Future tests may read local `capinfos` first/last timestamps and perform a pseudonymized time-window comparison with SSH service logs without recapturing or changing host services.
